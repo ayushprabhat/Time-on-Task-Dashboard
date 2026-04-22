@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time on Task Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Tiro+Devanagari+Hindi:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --brand: #1e40af;
+    --brand-soft: #dbeafe;
+    --accent: #0f766e;
+    --ink: #1a1814;
+    --muted: #6b6358;
+    --line: #e5ddd0;
+    --cream: #f5efe4;
+    --cream-deep: #ebe3d4;
+    --paper: #faf6ee;
+    /* CSF brand */
+    --csf-navy: #1e3a8a;
+    --csf-navy-ink: #162b66;
+    --csf-navy-tint: #dce2ea;
+    --csf-gold: #fbbf24;
+    --csf-gold-deep: #b8860b;
+  }
+  html { font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; color: var(--ink); }
+  body { background: var(--cream); }
+  .hindi, .hi { font-family: 'Noto Sans Devanagari', 'Inter', sans-serif; }
+  .serif-en { font-family: 'Instrument Serif', 'Georgia', serif; font-weight: 400; letter-spacing: -0.01em; }
+  .serif-hi { font-family: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Noto Sans Devanagari', serif; font-weight: 400; }
+  .mono { font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace; }
+  .card { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+  .kpi { background: var(--paper); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 8px; }
+  .btn { background: var(--ink); color: var(--cream); padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 500; }
+  .btn:hover { background: #000; }
+  .btn-ghost { background: transparent; color: var(--ink); padding: 6px 14px; border-radius: 6px; font-size: 13px; border: 1px solid var(--line); }
+  .btn-ghost:hover { background: var(--cream-deep); }
+  .chip { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; background: var(--cream-deep); color: var(--ink); font-weight: 500; border: 1px solid var(--line); }
+  select, input[type=text], input[type=search] {
+    border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; background: var(--paper); color: var(--ink);
+  }
+  select:focus, input:focus { outline: 2px solid var(--ink); outline-offset: -1px; border-color: var(--ink); }
+  .section-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 500; }
+  table.data { width: 100%; font-size: 13px; border-collapse: collapse; }
+  table.data th { text-align: left; padding: 10px 12px; background: var(--cream-deep); color: var(--ink); font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; }
+  table.data td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.data tr:hover td { background: var(--cream); }
+  .scroll-y { max-height: 520px; overflow-y: auto; }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  .verbatim { font-size: 13px; line-height: 1.55; color: #3d3730; }
+  .pill-asst { background: #f4e4c1; color: #6b4e1a; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .pill-sm { background: #dde5e0; color: #2d4a3a; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .pill-hm { background: #e8d5e8; color: #5c2f5c; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .loader { border: 3px solid var(--line); border-top-color: var(--ink); border-radius: 50%; width: 28px; height: 28px; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .tab-btn { padding: 8px 14px; font-size: 13px; font-weight: 500; border-bottom: 2px solid transparent; color: var(--muted); cursor: pointer; }
+  .tab-btn.active { color: var(--ink); border-color: var(--ink); }
+  .q-option { font-size: 12px; color: #3d3730; }
+  .heatcell { font-size: 11px; text-align: center; padding: 4px 2px; border-radius: 3px; }
+
+  /* ==== Hero (Section 1) ==== */
+  .hero-wrap { background: var(--cream); }
+  .eyebrow {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.18em;
+    color: var(--muted); font-weight: 500;
+  }
+  .headline-hi {
+    font-family: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Noto Sans Devanagari', serif;
+    font-weight: 400;
+    font-size: clamp(34px, 4.2vw, 56px);
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--csf-navy-ink);
+    margin: 10px 0 8px;
+  }
+  .subhead-hi {
+    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-weight: 400;
+    font-size: clamp(15px, 1.3vw, 18px);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  /* ==== Meta strip ==== */
+  .meta-strip {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .meta-strip b { color: var(--ink); font-weight: 600; }
+  .meta-strip .dot { color: #b8ae9e; padding: 0 2px; }
+
+  /* ==== Filter bar (pills) ==== */
+  .filter-bar {
+    display: flex; align-items: center; gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+  }
+  .filter-label {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--muted); font-weight: 500; margin-right: 4px;
+  }
+  .pill-select {
+    position: relative;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    transition: border-color 0.15s;
+  }
+  .pill-select:hover { border-color: #c9bfab; }
+  .pill-select select {
+    appearance: none; -webkit-appearance: none;
+    background: transparent;
+    border: none;
+    padding: 8px 32px 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    min-width: 130px;
+  }
+  .pill-select select:focus { outline: none; }
+  .pill-select::after {
+    content: '';
+    position: absolute; right: 14px; top: 50%;
+    width: 7px; height: 7px;
+    border-right: 1.5px solid var(--muted);
+    border-bottom: 1.5px solid var(--muted);
+    transform: translateY(-70%) rotate(45deg);
+    pointer-events: none;
+  }
+  .reset-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 8px 18px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .reset-btn:hover { background: var(--cream-deep); color: var(--ink); border-color: #c9bfab; }
+
+  /* Utility nav (top-right of hero) */
+  .util-nav { display: flex; gap: 4px; }
+  .util-link {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .util-link:hover { color: var(--ink); background: var(--cream-deep); }
+
+  /* ==== Editorial chart card ==== */
+  .chart-card {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 28px 32px 24px;
+  }
+  .eyebrow-sm {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 12px;
+  }
+  /* Hindi question = primary chart headline */
+  .chart-title-hi {
+    font-family: 'Tiro Devanagari Hindi', 'Noto Serif Devanagari', 'Noto Sans Devanagari', serif;
+    font-weight: 400;
+    font-size: clamp(18px, 1.6vw, 22px);
+    letter-spacing: -0.005em;
+    color: var(--csf-navy-ink);
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }
+  /* English subhead = dynamic insight or descriptor */
+  .chart-subhead-en {
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+    font-size: 13.5px;
+    color: #4d4638;
+    line-height: 1.55;
+    margin-bottom: 14px;
+    max-width: 780px;
+  }
+  .chart-subhead-en b { color: var(--ink); font-weight: 600; }
+
+  /* Legacy — retained for compatibility */
+  .chart-title {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-weight: 400;
+    font-size: clamp(20px, 1.8vw, 24px);
+    letter-spacing: -0.005em;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 8px;
+  }
+  .chart-caption {
+    font-size: 13.5px;
+    color: #4d4638;
+    line-height: 1.55;
+    margin-bottom: 20px;
+    max-width: 780px;
+  }
+  .chart-caption b { color: var(--ink); font-weight: 600; }
+
+  /* Bucket chips — used in both charts for symmetric structure */
+  .chip-structural {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: #fef3c7; color: #78570c;
+    font-size: 12px; font-weight: 500;
+    border: 1px solid #f5deb3;
+  }
+  .chip-fixable {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: var(--csf-navy-tint); color: var(--csf-navy-ink);
+    font-size: 12px; font-weight: 500;
+    border: 1px solid #c2cedc;
+  }
+  .chip-adequate {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: #e0ecdb; color: #1a6b4a;
+    font-size: 12px; font-weight: 500;
+    border: 1px solid #c9dcc1;
+  }
+  .chip-concerning {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    background: #f9ddcd; color: #8a4020;
+    font-size: 12px; font-weight: 500;
+    border: 1px solid #edc5b0;
+  }
+  .chip-structural::before  { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #f5ce0a; }
+  .chip-fixable::before     { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--csf-navy); }
+  .chip-adequate::before    { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #1a6b4a; }
+  .chip-concerning::before  { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #d65a2e; }
+
+  /* ==== Cross-cut tab group (Chart 3) ==== */
+  .tab-group {
+    display: inline-flex;
+    background: var(--cream-deep);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .cut-tab {
+    padding: 7px 14px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    font-family: 'Inter', sans-serif;
+  }
+  .cut-tab:hover { color: var(--ink); }
+  .cut-tab.active {
+    background: var(--ink);
+    color: var(--cream);
+  }
+
+  /* ==== Heatmap ==== */
+  .heatmap-wrap { overflow-x: auto; margin: 0 -4px; }
+  .heatmap {
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 12px;
+    margin: 0 auto;
+    table-layout: auto;
+  }
+  .heatmap th {
+    padding: 10px 8px;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    color: var(--ink);
+    font-size: 12.5px;
+    vertical-align: bottom;
+    min-width: 78px;
+  }
+  .heatmap th small {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-top: 2px;
+    letter-spacing: 0.02em;
+  }
+  .heatmap td {
+    padding: 10px 6px;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-radius: 4px;
+    transition: transform 0.08s;
+    min-width: 78px;
+  }
+  .heatmap td.cell:hover { transform: scale(1.04); cursor: help; }
+  .heatmap td.cc-row-label {
+    text-align: left;
+    padding: 4px 8px 4px 0;
+    background: transparent;
+    vertical-align: middle;
+    min-width: 240px;
+  }
+  .heatmap td.cc-row-label .row-box {
+    font-size: 12.5px;
+  }
+  /* Subtle yellow tint on empty cells in structural rows — keeps visual thread across the row */
+  .heatmap tr.structural-row td.cell-empty { background: #fef8e1; }
+  .heatmap td.cell-empty { background: transparent; }
+  /* 50%+ cells get bold text (subtle hotspot indicator, no noisy outline) */
+  .heatmap td.cell.hotspot { font-weight: 700; }
+
+  /* ==== Chart 2 · Burden map (HTML table, Chart 3 row-label styling) ==== */
+  .burden-map {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 6px;
+    table-layout: fixed;
+  }
+  .burden-map td.b-label {
+    width: 240px;
+    padding: 0 8px 0 0;
+    vertical-align: middle;
+  }
+  .burden-map td.b-label .row-box {
+    font-size: 12.5px;
+    width: 100%;
+  }
+  .burden-map td.b-bar {
+    padding: 0;
+    vertical-align: middle;
+  }
+  .burden-bar-track {
+    position: relative;
+    height: 30px;
+    background: var(--cream-deep);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .burden-bar {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    border-radius: 4px 0 0 4px;
+    transition: width 0.3s ease;
+  }
+  .burden-bar-value {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    z-index: 2;
+  }
+  .cat-bar-admin      { background: #1e3a8a; }
+  .cat-bar-ops        { background: #0f766e; }
+  .cat-bar-structural { background: #b8860b; }
+  .cat-bar-events     { background: #d97706; }
+  .cat-bar-other      { background: #64748b; }
+
+  /* ==== Chart 4 · Gap scatter — category chips + legend ==== */
+  .cat-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 12px; border-radius: 999px;
+    font-size: 12px; font-weight: 500;
+    font-family: 'Inter', sans-serif;
+  }
+  .cat-chip::before {
+    content: ''; width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+  }
+  .cat-chip.cat-admin    { background: #dce2ea; color: var(--csf-navy-ink); border: 1px solid #c2cedc; }
+  .cat-chip.cat-ops      { background: #d6ede8; color: #0c4a43; border: 1px solid #b9ddd5; }
+  .cat-chip.cat-structural { background: #fef3c7; color: #78570c; border: 1px solid #f5deb3; }
+  .cat-chip.cat-events   { background: #fbe3c2; color: #8b4d0f; border: 1px solid #f2d09a; }
+  .cat-chip.cat-other    { background: #e5e7ea; color: #3d3d3d; border: 1px solid #cfd2d6; }
+  .cat-chip.cat-admin::before      { background: #1e3a8a; }
+  .cat-chip.cat-ops::before        { background: #0f766e; }
+  .cat-chip.cat-structural::before { background: #b8860b; }
+  .cat-chip.cat-events::before     { background: #d97706; }
+  .cat-chip.cat-other::before      { background: #64748b; }
+
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px 16px;
+    padding: 16px 20px;
+    background: var(--cream-deep);
+    border-radius: 8px;
+    margin-top: 20px;
+  }
+  @media (max-width: 1000px) {
+    .legend-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 700px) {
+    .legend-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .legend-group { display: flex; align-items: flex-start; gap: 10px; }
+  .legend-swatch { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .legend-cat-name {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+  .legend-items {
+    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    font-size: 12.5px;
+    color: var(--ink);
+    line-height: 1.75;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* ==== Chart 5 · Co-occurrence matrix ==== */
+  .coocur-layout {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .coocur-y-axis {
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 0 4px;
+  }
+  .coocur-wrap {
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+  .coocur {
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 12.5px;
+    table-layout: fixed;
+    margin: 0;
+  }
+  .coocur td.row-label {
+    text-align: right;
+    padding: 4px 4px 4px 0;
+    background: transparent;
+    vertical-align: middle;
+    width: 240px;
+  }
+  .row-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px 7px 10px;
+    border-radius: 5px;
+    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-left: 3px solid;
+    line-height: 1.25;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .row-box::before {
+    content: '■';
+    font-size: 9px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .coocur td.cell {
+    padding: 10px 6px;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+    font-size: 12.5px;
+    font-weight: 500;
+    border-radius: 4px;
+    width: 85px;
+    height: 46px;
+    transition: transform 0.08s;
+  }
+  .coocur td.cell:hover { transform: scale(1.06); cursor: help; }
+  .coocur td.cell-empty { background: #faf6ee; }
+  .coocur td.col-label {
+    padding: 4px 0;
+    vertical-align: bottom;
+    width: 85px;
+  }
+  .col-box {
+    width: 100%;
+    min-height: 58px;
+    padding: 6px 8px;
+    border-radius: 4px;
+    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.25;
+    border-left: 3px solid transparent;
+    text-align: center;
+    white-space: normal;
+    word-wrap: break-word;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Category color variants — used by .row-box and .col-box */
+  .cat-fill-admin      { background: #dce2ea; color: var(--csf-navy-ink); border-left-color: #1e3a8a; }
+  .cat-fill-admin::before      { color: #1e3a8a; }
+  .cat-fill-ops        { background: #d6ede8; color: #0c4a43; border-left-color: #0f766e; }
+  .cat-fill-ops::before        { color: #0f766e; }
+  .cat-fill-structural { background: #fde68a; color: #5a3a06; border-left-color: #b8860b; font-weight: 600; }
+  .cat-fill-structural::before { color: #b8860b; }
+  .cat-fill-events     { background: #fbe3c2; color: #8b4d0f; border-left-color: #d97706; }
+  .cat-fill-events::before     { color: #d97706; }
+  .cat-fill-other      { background: #e5e7ea; color: #3d3d3d; border-left-color: #64748b; }
+  .cat-fill-other::before      { color: #64748b; }
+  .coocur-x-axis {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); font-weight: 600;
+    text-align: center;
+    padding-bottom: 12px;
+    padding-left: 240px;
+  }
+  .coocur-view-note {
+    font-family: 'Inter', sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--cream-deep);
+    padding: 6px 12px;
+    border-radius: 5px;
+    display: inline-block;
+    margin-bottom: 10px;
+  }
+  .coocur-view-note b { color: var(--csf-navy-ink); font-weight: 600; }
+  .coocur-note {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 12px;
+    padding: 8px 12px;
+    border-left: 2px solid #d1c8b5;
+    line-height: 1.5;
+    max-width: 720px;
+  }
+
+  /* ==== Section 6 · Qualitative observations ==== */
+  .qual-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 16px;
+  }
+  @media (max-width: 980px) {
+    .qual-grid { grid-template-columns: 1fr; }
+  }
+  .qual-tile {
+    background: var(--paper);
+    border: 1px solid #e8dfc8;
+    border-radius: 10px;
+    padding: 16px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .qual-tile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .qual-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .qual-tag-q2 { background: #fde2e2; color: #7a1f1f; border: 1px solid #f5c6c6; }
+  .qual-tag-q3 { background: #d6ede8; color: #0c4a43; border: 1px solid #b9ddd5; }
+  .qual-count {
+    font-family: 'Inter', sans-serif;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .qual-q-hindi {
+    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    font-size: 13.5px;
+    color: var(--csf-navy-ink);
+    font-weight: 500;
+    line-height: 1.45;
+    margin: 0;
+    min-height: calc(1.45em * 2);
+  }
+  .qual-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .qual-search {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #dfd3b4;
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .qual-search:focus {
+    border-color: var(--csf-navy);
+    box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.08);
+  }
+  .qual-filter-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  /* Tab-group inside a qual tile: single line; horizontal scroll if overflow */
+  .qual-tab-group {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 2px;
+    scrollbar-width: none;
+  }
+  .qual-tab-group::-webkit-scrollbar { display: none; }
+  .qual-tab-group .cut-tab {
+    padding: 5px 9px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+  .qual-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+    min-height: 0;
+  }
+  .qual-kw-label {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .qual-kw-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--cream-deep);
+    border: 1px solid #d6cdb3;
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+    font-size: 11.5px;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.12s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .qual-kw-chip:hover {
+    background: #ede5d0;
+    border-color: #c5b896;
+  }
+  .qual-kw-chip.active {
+    background: var(--csf-navy);
+    color: var(--cream);
+    border-color: var(--csf-navy);
+  }
+  .qual-kw-count {
+    font-size: 10px;
+    opacity: 0.7;
+    font-weight: 500;
+  }
+  .qual-kw-chip.active .qual-kw-count { opacity: 0.9; }
+  .qual-kw-others {
+    border-style: dashed;
+    color: var(--muted);
+  }
+  .qual-kw-others.active {
+    background: #5a5242;
+    color: var(--cream);
+    border-style: solid;
+    border-color: #5a5242;
+  }
+  .qual-kw-zero {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .qual-kw-zero:hover {
+    background: var(--cream-deep);
+    border-color: #d6cdb3;
+  }
+  .qual-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 620px;
+    overflow-y: auto;
+    padding-right: 4px;
+    margin-top: 4px;
+  }
+  .qual-list::-webkit-scrollbar { width: 8px; }
+  .qual-list::-webkit-scrollbar-track { background: transparent; }
+  .qual-list::-webkit-scrollbar-thumb { background: #d6cdb3; border-radius: 4px; }
+  .qual-card {
+    background: var(--cream);
+    border: 1px solid #e8dfc8;
+    border-left: 3px solid #cfc5a8;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .qual-card-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 7px;
+    flex-wrap: wrap;
+  }
+  .qual-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .qual-card-location {
+    font-family: 'Inter', sans-serif;
+    font-size: 10.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    padding-top: 3px;
+  }
+  .qual-activity-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+    font-size: 10.5px;
+    font-weight: 500;
+    border-left: 2px solid transparent;
+  }
+  .qual-card-text {
+    font-family: 'Inter', 'Noto Sans Devanagari', sans-serif;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .qual-card-text mark {
+    background: #fef3c7;
+    color: inherit;
+    padding: 0 3px;
+    border-radius: 2px;
+    font-weight: 500;
+  }
+  .qual-empty {
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    padding: 32px 16px;
+    font-style: italic;
+  }
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- ======================== HERO (Section 1) ======================== -->
+<section class="hero-wrap">
+  <div class="max-w-[1400px] mx-auto px-6 pt-8 pb-2">
+    <!-- Utility nav (Refresh / Export) -->
+    <div class="flex justify-end util-nav mb-4">
+      <span class="util-link" onclick="loadData()" id="refreshBtn">↻ Refresh</span>
+      <span class="util-link" onclick="exportCSV()">↓ Export CSV</span>
+    </div>
+
+    <div class="eyebrow">Classroom observation · Time on Task</div>
+    <h1 class="headline-hi">शिक्षक समय उपयोग सर्वेक्षण</h1>
+    <p class="subhead-hi">शिक्षक समय, कार्यभार वितरण और सुधार प्राथमिकता विश्लेषण</p>
+
+    <!-- Meta strip -->
+    <div class="meta-strip">
+      n = <b id="metaObs">—</b>&nbsp;observations
+      <span class="dot">·</span>
+      <b id="metaDistricts">—</b>&nbsp;districts
+      <span class="dot">·</span>
+      <b id="metaBlocks">—</b>&nbsp;blocks
+      <span class="dot">·</span>
+      <b id="metaSchools">—</b>&nbsp;schools
+    </div>
+  </div>
+</section>
+
+<!-- ======================== STATE OVERLAYS ======================== -->
+<div id="loadingState" class="max-w-[1400px] mx-auto px-6 py-24 text-center hidden">
+  <div class="loader mx-auto"></div>
+  <div class="text-sm text-[color:var(--muted)] mt-4">Loading survey data…</div>
+</div>
+
+<div id="errorState" class="max-w-[1400px] mx-auto px-6 py-16 hidden">
+  <div class="card p-8" style="border-color:#d4a5a5; background:#faf0f0;">
+    <div class="font-semibold" style="color:#7a2020;">Could not load data</div>
+    <div class="text-sm mt-2" id="errorMsg" style="color:#7a2020;"></div>
+    <div class="text-xs mt-4" style="color:#7a2020;">
+      Check that <code>ENDPOINT</code> in this file points to your deployed Apps Script <code>/exec</code> URL,
+      and that the deployment is set to <b>Anyone</b> access.
+    </div>
+  </div>
+</div>
+
+<!-- ======================== MAIN ======================== -->
+<main id="main" class="max-w-[1400px] mx-auto px-6 py-6 hidden">
+
+  <!-- Filter Bar (pills) -->
+  <section class="mb-8">
+    <div class="filter-bar">
+      <span class="filter-label">FILTER</span>
+      <div class="pill-select">
+        <select id="fDistrict" onchange="onFilterChange()">
+          <option value="">All districts</option>
+        </select>
+      </div>
+      <div class="pill-select">
+        <select id="fBlock" onchange="onFilterChange()">
+          <option value="">All blocks</option>
+        </select>
+      </div>
+      <div class="pill-select">
+        <select id="fType" onchange="onFilterChange()">
+          <option value="">All teacher types</option>
+          <option value="Asst">Assistant Teacher</option>
+          <option value="SM">Siksha Mitra</option>
+          <option value="HM_InCharge">Head Master / In-Charge HM</option>
+        </select>
+      </div>
+      <div class="pill-select">
+        <select id="fHours" onchange="onFilterChange()">
+          <option value="">All hours</option>
+          <option value="Op1">4+ hrs</option>
+          <option value="Op2">2–4 hrs</option>
+          <option value="Op3">1–2 hrs</option>
+          <option value="Op4">&lt;1 hr</option>
+          <option value="Op5">Not at all</option>
+        </select>
+      </div>
+      <div class="pill-select">
+        <select id="fPtr" onchange="onFilterChange()">
+          <option value="">All PTR</option>
+        </select>
+      </div>
+      <button class="reset-btn" onclick="resetFilters()">Reset</button>
+      <span class="ml-auto text-xs text-[color:var(--muted)]">
+        Showing <span id="filteredCount" class="font-semibold text-[color:var(--ink)]">—</span> of <span id="totalCount">—</span>
+      </span>
+    </div>
+  </section>
+
+  <!-- ==================== CHARTS 1 & 2 ==================== -->
+  <section class="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-5 mb-5">
+
+    <!-- Chart 1 · Q1 teaching time distribution -->
+    <div class="chart-card flex flex-col">
+      <div class="eyebrow-sm">CHART 1 · Q1</div>
+      <h2 class="chart-title-hi">पिछले एक सप्ताह में, औसतन आप प्रतिदिन कितने घंटे कक्षा में पढ़ा पाए?</h2>
+      <p class="chart-subhead-en" id="q1Insight">—</p>
+      <div class="flex gap-2 mb-4">
+        <span class="chip-adequate">Adequate</span>
+        <span class="chip-concerning">Concerning</span>
+      </div>
+      <div class="relative" style="flex: 1 1 auto; min-height: 420px;">
+        <canvas id="chartQ1Dist"></canvas>
+      </div>
+    </div>
+
+    <!-- Chart 2 · Q2 burden map -->
+    <div class="chart-card flex flex-col">
+      <div class="eyebrow-sm">CHART 2 · Q2 OVERALL</div>
+      <h2 class="chart-title-hi">पिछले एक सप्ताह में, पढ़ाने के अलावा आपका सबसे ज्यादा समय किस काम में गया?</h2>
+      <p class="chart-subhead-en">Burden map — share of teachers who selected each task as one of their top three time sinks.</p>
+      <div class="flex flex-wrap gap-2 mb-4">
+        <span class="cat-chip cat-admin">Administrative</span>
+        <span class="cat-chip cat-ops">Operations</span>
+        <span class="cat-chip cat-structural">Structural</span>
+        <span class="cat-chip cat-events">Programs &amp; Events</span>
+        <span class="cat-chip cat-other">Other</span>
+      </div>
+      <div id="burdenMapContainer" style="flex: 1 1 auto;"></div>
+    </div>
+
+  </section>
+
+  <!-- ==================== CHART 3 · Cross-cut Explorer ==================== -->
+  <section class="chart-card mb-5">
+    <div class="flex items-start justify-between gap-6 flex-wrap mb-5">
+      <div class="flex-1 min-w-0">
+        <div class="eyebrow-sm">CHART 3 · CROSS-CUT EXPLORER</div>
+        <h2 class="chart-title-hi">कौन किस कार्य में सबसे ज्यादा समय बिताता है?</h2>
+        <p class="chart-subhead-en">Same 14 activities, sliced three ways. Column headers show subgroup size. Darker cells = higher selection rate; <b>bold values = 50%+</b>.</p>
+      </div>
+      <div class="tab-group" id="crossCutTabs">
+        <button class="cut-tab active" onclick="setCrossCut('all', this)">All</button>
+        <button class="cut-tab" onclick="setCrossCut('category', this)">By category</button>
+        <button class="cut-tab" onclick="setCrossCut('district', this)">By district</button>
+        <button class="cut-tab" onclick="setCrossCut('type', this)">By teacher type</button>
+        <button class="cut-tab" onclick="setCrossCut('hours', this)">By time spent</button>
+        <button class="cut-tab" onclick="setCrossCut('ptr', this)">By PTR</button>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="cat-chip cat-admin">Administrative</span>
+      <span class="cat-chip cat-ops">Operations</span>
+      <span class="cat-chip cat-structural">Structural</span>
+      <span class="cat-chip cat-events">Programs &amp; Events</span>
+      <span class="cat-chip cat-other">Other</span>
+    </div>
+    <div class="heatmap-wrap" id="heatmapContainer"></div>
+  </section>
+
+  <!-- ==================== CHART 4 · The Gap (Q2 vs Q3 scatter) ==================== -->
+  <section class="chart-card mb-5">
+    <div class="eyebrow-sm">CHART 4 · THE GAP</div>
+    <h2 class="chart-title-hi">जो कार्य बोझ है, क्या शिक्षक उसे ही ठीक करना चाहते हैं?</h2>
+    <p class="chart-subhead-en" id="q4Insight">Burden (Q2) vs priority-to-fix (Q3). —</p>
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="cat-chip cat-admin">Administrative</span>
+      <span class="cat-chip cat-ops">Operations</span>
+      <span class="cat-chip cat-structural">Structural</span>
+      <span class="cat-chip cat-events">Programs &amp; Events</span>
+      <span class="cat-chip cat-other">Other</span>
+    </div>
+    <div class="relative" style="min-height: 500px;">
+      <canvas id="chartGap"></canvas>
+    </div>
+    <div id="gapLegend"></div>
+    <p class="text-xs text-[color:var(--muted)] mt-3 italic">Note: Structural activities (PTM, SMC, गैर-शैक्षणिक / BLO-SIR) appear in Q2 but not Q3, so they can't be plotted on this scatter. See Chart 5 for their co-occurrence patterns.</p>
+  </section>
+
+  <!-- ==================== CHART 5 · Co-occurrence ==================== -->
+  <section class="chart-card mb-5">
+    <div class="flex items-start justify-between gap-4 mb-2">
+      <div class="flex-1 min-w-0">
+        <div class="eyebrow-sm">CHART 5 · CO-OCCURRENCE</div>
+        <h2 class="chart-title-hi">बोझ → सुधार: चुनाव का पैटर्न</h2>
+        <p class="chart-subhead-en">Of teachers who selected a Q2 row (burden), what % also selected the Q3 column (want fixed)? The diagonal (row = column, same activity) represents aligned priorities. Darker cells = stronger co-occurrence.</p>
+      </div>
+      <div class="flex flex-col items-end gap-2">
+        <div class="tab-group" id="coocurTabs">
+          <button class="cut-tab active" onclick="setCoocurView('activity', this)">All</button>
+          <button class="cut-tab" onclick="setCoocurView('category', this)">By category</button>
+          <button class="cut-tab" onclick="setCoocurView('district', this)">By district</button>
+          <button class="cut-tab" onclick="setCoocurView('type', this)">By teacher type</button>
+          <button class="cut-tab" onclick="setCoocurView('hours', this)">By time spent</button>
+          <button class="cut-tab" onclick="setCoocurView('ptr', this)">By PTR</button>
+        </div>
+        <div id="coocurSubWrap" class="pill-select" style="display:none;">
+          <select id="coocurSubSelect" onchange="setCoocurSub(this.value)"></select>
+        </div>
+      </div>
+    </div>
+    <div class="flex flex-wrap gap-2 mb-4">
+      <span class="cat-chip cat-admin">Administrative</span>
+      <span class="cat-chip cat-ops">Operations</span>
+      <span class="cat-chip cat-structural">Structural</span>
+      <span class="cat-chip cat-events">Programs &amp; Events</span>
+      <span class="cat-chip cat-other">Other</span>
+    </div>
+    <div class="coocur-layout">
+      <div class="coocur-y-axis">Q2 — Burden</div>
+      <div>
+        <div class="coocur-x-axis">Q3 — Priority to fix →</div>
+        <div class="coocur-wrap" id="coocurContainer"></div>
+      </div>
+    </div>
+    <div id="coocurLegend"></div>
+  </section>
+
+  <!-- ==================== SECTION 6 · Qualitative observations ==================== -->
+  <section class="chart-card mb-5">
+    <div class="eyebrow-sm">SECTION 6 · QUALITATIVE OBSERVATIONS</div>
+    <h2 class="chart-title-hi">शिक्षकों की आवाज़</h2>
+    <p class="chart-subhead-en">Verbatim comments teachers shared alongside their selections. Use the filters to slice each side independently and spot recurring patterns. Click a keyword to filter; click again to clear.</p>
+
+    <div class="qual-grid">
+      <!-- Q2 Tile -->
+      <div class="qual-tile">
+        <div class="qual-tile-header">
+          <span class="qual-tag qual-tag-q2">Q2 · Burden</span>
+          <span class="qual-count" id="q2QualCount">—</span>
+        </div>
+        <p class="qual-q-hindi">पिछले एक सप्ताह में, पढ़ाने के अलावा आपका सबसे ज्यादा समय किस काम में गया?</p>
+
+        <div class="qual-controls">
+          <input type="search" id="q2QualSearch" placeholder="Search verbatims, district, school…" class="qual-search" oninput="renderQual('q2')" />
+          <div class="tab-group qual-tab-group" id="q2QualTabs">
+            <button class="cut-tab active" onclick="setQualView('q2','all', this)">All</button>
+            <button class="cut-tab" onclick="setQualView('q2','activity', this)">By activity</button>
+            <button class="cut-tab" onclick="setQualView('q2','category', this)">By category</button>
+            <button class="cut-tab" onclick="setQualView('q2','district', this)">By district</button>
+            <button class="cut-tab" onclick="setQualView('q2','type', this)">By teacher type</button>
+            <button class="cut-tab" onclick="setQualView('q2','hours', this)">By time spent</button>
+            <button class="cut-tab" onclick="setQualView('q2','ptr', this)">By PTR</button>
+          </div>
+          <div class="pill-select" id="q2QualSubWrap" style="display:none;">
+            <select id="q2QualSub" onchange="onQualSubChange('q2')"></select>
+          </div>
+          <div id="q2QualKeywords" class="qual-keywords"></div>
+        </div>
+
+        <div id="q2QualList" class="qual-list"></div>
+      </div>
+
+      <!-- Q3 Tile -->
+      <div class="qual-tile">
+        <div class="qual-tile-header">
+          <span class="qual-tag qual-tag-q3">Q3 · Priority to fix</span>
+          <span class="qual-count" id="q3QualCount">—</span>
+        </div>
+        <p class="qual-q-hindi">अपने शिक्षण कार्य को और प्रभावी बनाने के लिए निम्न में से कौनसे ऐसे 2 कार्य हैं जिन्हें बेहतर तरीके से प्रबंधित किया जा सकता है?</p>
+
+        <div class="qual-controls">
+          <input type="search" id="q3QualSearch" placeholder="Search verbatims, district, school…" class="qual-search" oninput="renderQual('q3')" />
+          <div class="tab-group qual-tab-group" id="q3QualTabs">
+            <button class="cut-tab active" onclick="setQualView('q3','all', this)">All</button>
+            <button class="cut-tab" onclick="setQualView('q3','activity', this)">By activity</button>
+            <button class="cut-tab" onclick="setQualView('q3','category', this)">By category</button>
+            <button class="cut-tab" onclick="setQualView('q3','district', this)">By district</button>
+            <button class="cut-tab" onclick="setQualView('q3','type', this)">By teacher type</button>
+            <button class="cut-tab" onclick="setQualView('q3','hours', this)">By time spent</button>
+            <button class="cut-tab" onclick="setQualView('q3','ptr', this)">By PTR</button>
+          </div>
+          <div class="pill-select" id="q3QualSubWrap" style="display:none;">
+            <select id="q3QualSub" onchange="onQualSubChange('q3')"></select>
+          </div>
+          <div id="q3QualKeywords" class="qual-keywords"></div>
+        </div>
+
+        <div id="q3QualList" class="qual-list"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- KPI strip removed — top-line numbers live in the hero meta strip now -->
+
+  <footer class="text-center text-xs text-slate-400 py-6">
+    Central Square Foundation · NIPUN Bharat UP
+  </footer>
+</main>
+
+<script>
+// ==========================================================
+// CONFIG
+// ==========================================================
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbw3om5NASXGe7m3QUwSoMs4SjyS8KV71LEMXJkJdKXZilgcCE0R4FzZbevIkhndGurlYQ/exec';
+
+// Hindi labels (from user-provided substitution table)
+const LABELS = {
+  Q1: {
+    question: 'पिछले एक सप्ताह में, औसतन आप प्रतिदिन कितने घंटे कक्षा में पढ़ा पाए?',
+    Op1: '4 घंटे या उससे अधिक',
+    Op2: '2 से 4 घंटे',
+    Op3: '1 से 2 घंटे',
+    Op4: '1 घंटे से कम',
+    Op5: 'बिल्कुल नहीं पढ़ा पाए'
+  },
+  Q2: {
+    Op1: 'डेटा एंट्री / पोर्टल अपडेट',
+    Op2: 'रजिस्टर भरना',
+    Op3: 'मिड-डे मील (MDM) व्यवस्था',
+    Op4: 'Composite Grant का उपयोग',
+    Op5: 'किताबें / TLM वितरण',
+    Op6: 'PTM बैठक',
+    Op7: 'SMC बैठक',
+    Op8: 'मीना मंच गतिविधियाँ',
+    Op9: 'इको एवं यूथ क्लब',
+    Op10: 'जयंती / राष्ट्रीय पर्व',
+    Op11: 'प्रतियोगिताएं',
+    Op12: 'विशेष अभियान',
+    Op13: 'गैर-शैक्षणिक कार्य (BLO/SIR)',
+    Op14: 'अन्य'
+  },
+  Q3: {
+    Op1: 'डेटा एंट्री / पोर्टल अपडेट',
+    Op2: 'रजिस्टर भरना',
+    Op3: 'मिड-डे मील (MDM) व्यवस्था',
+    Op4: 'Composite Grant का उपयोग',
+    Op5: 'किताबें / TLM वितरण',
+    Op6: 'मीना मंच गतिविधियाँ',
+    Op7: 'इको एवं यूथ क्लब',
+    Op8: 'जयंती / राष्ट्रीय पर्व',
+    Op9: 'प्रतियोगिताएं',
+    Op10: 'विशेष अभियान',
+    Op11: 'अन्य'
+  }
+};
+
+// Teacher type display mapping (raw sheet value → label)
+const TEACHER_TYPE = {
+  'Asst': { full: 'Assistant Teacher', short: 'Asst. Teacher', pill: 'pill-asst' },
+  'SM': { full: 'Siksha Mitra', short: 'Siksha Mitra', pill: 'pill-sm' },
+  'HM_InCharge': { full: 'Head Master / In-Charge HM', short: 'HM / In-Charge', pill: 'pill-hm' }
+};
+function ttLabel(code, form = 'full') {
+  if (!code) return '—';
+  return (TEACHER_TYPE[code] && TEACHER_TYPE[code][form]) || code;
+}
+function ttPill(code) {
+  const t = TEACHER_TYPE[code];
+  if (!t) return `<span class="chip">${esc(code || '—')}</span>`;
+  return `<span class="${t.pill}">${t.short}</span>`;
+}
+
+// Color palette (single-hue ordered, govt-credible)
+const PALETTE = ['#1e40af','#2563eb','#3b82f6','#60a5fa','#93c5fd','#0f766e','#14b8a6','#5eead4','#f59e0b','#ef4444','#8b5cf6','#ec4899','#64748b','#94a3b8'];
+
+// Q2 bucketing — is the activity externally mandated (structural) or within system's reach (fixable)?
+const Q2_BUCKET = {
+  Op1: 'fixable',    // डेटा एंट्री / पोर्टल अपडेट
+  Op2: 'fixable',    // रजिस्टर भरना
+  Op3: 'fixable',    // MDM व्यवस्था
+  Op4: 'fixable',    // Composite Grant
+  Op5: 'fixable',    // किताबें / TLM
+  Op6: 'structural', // PTM — core to teaching role
+  Op7: 'structural', // SMC — core to school governance
+  Op8: 'fixable',    // मीना मंच
+  Op9: 'fixable',    // इको क्लब
+  Op10: 'fixable',   // जयंती / राष्ट्रीय पर्व
+  Op11: 'fixable',   // प्रतियोगिताएं
+  Op12: 'fixable',   // विशेष अभियान
+  Op13: 'structural',// गैर-शैक्षणिक (BLO/SIR) — externally mandated
+  Op14: 'fixable'    // अन्य
+};
+const BUCKET_COLOR = {
+  structural: '#f5ce0a',  // CSF gold — externally mandated / warning
+  fixable: '#1e3a8a'      // CSF brand navy — within system's reach
+};
+
+// Short labels for heatmap (narrow columns can't fit full option text)
+const Q2_SHORT = {
+  Op1: 'डेटा एंट्री',
+  Op2: 'रजिस्टर',
+  Op3: 'MDM',
+  Op4: 'Comp. Grant',
+  Op5: 'किताबें/TLM',
+  Op6: 'PTM',
+  Op7: 'SMC',
+  Op8: 'मीना मंच',
+  Op9: 'इको क्लब',
+  Op10: 'जयंती',
+  Op11: 'प्रतियोगिताएं',
+  Op12: 'विशेष अभियान',
+  Op13: 'BLO/SIR',
+  Op14: 'अन्य'
+};
+
+// Cross-cut heatmap state
+let currentCrossCut = 'all';
+
+// ---- Chart 4 config: activity categories (for the gap scatter) ----
+// Q2 → Q3 option index mapping (Q3 has 11 options; Q2's PTM/SMC/BLO_SIR have no Q3 counterpart)
+const Q2_TO_Q3 = {
+  Op1:  'Op1',  // डेटा एंट्री
+  Op2:  'Op2',  // रजिस्टर
+  Op3:  'Op3',  // MDM
+  Op4:  'Op4',  // Composite Grant
+  Op5:  'Op5',  // किताबें/TLM
+  Op8:  'Op6',  // मीना मंच
+  Op9:  'Op7',  // इको क्लब
+  Op10: 'Op8',  // जयंती
+  Op11: 'Op9',  // प्रतियोगिताएं
+  Op12: 'Op10', // विशेष अभियान
+  Op14: 'Op11'  // अन्य
+};
+const CAT_OF = {
+  Op1: 'admin', Op2: 'admin', Op4: 'admin',
+  Op3: 'ops',   Op5: 'ops',
+  Op6: 'structural', Op7: 'structural', Op13: 'structural',
+  Op8: 'events', Op9: 'events', Op10: 'events', Op11: 'events', Op12: 'events',
+  Op14: 'other'
+};
+const CAT_META = {
+  admin:      { label: 'Administrative',    color: '#1e3a8a' },
+  ops:        { label: 'Operations',        color: '#0f766e' },
+  structural: { label: 'Structural',        color: '#b8860b' },
+  events:     { label: 'Programs & Events', color: '#d97706' },
+  other:      { label: 'Other',             color: '#64748b' }
+};
+
+// PTR (Pupil-Teacher Ratio) buckets — applied as a slice across top filter, Chart 3, Chart 5, Section 6
+const PTR_BUCKETS = [
+  { key: 'p01', label: '0–10',   max: 10  },
+  { key: 'p02', label: '11–20',  max: 20  },
+  { key: 'p03', label: '21–30',  max: 30  },
+  { key: 'p04', label: '31–40',  max: 40  },
+  { key: 'p05', label: '41–50',  max: 50  },
+  { key: 'p06', label: '51–60',  max: 60  },
+  { key: 'p07', label: '61–70',  max: 70  },
+  { key: 'p08', label: '71–80',  max: 80  },
+  { key: 'p09', label: '81–90',  max: 90  },
+  { key: 'p10', label: '91–100', max: 100 },
+  { key: 'p11', label: '100+',   max: Infinity }
+];
+const PTR_LABEL = Object.fromEntries(PTR_BUCKETS.map(b => [b.key, b.label]));
+
+function computePtr(enrol, teachers) {
+  if (!teachers || teachers <= 0 || enrol == null || isNaN(enrol)) return null;
+  return enrol / teachers;
+}
+
+function getPtrBucketKey(ptr) {
+  if (ptr == null || isNaN(ptr) || ptr < 0) return null;
+  const rounded = Math.round(ptr);
+  for (const b of PTR_BUCKETS) {
+    if (rounded <= b.max) return b.key;
+  }
+  return 'p11';
+}
+
+// ==========================================================
+// STATE
+// ==========================================================
+let rawData = [];
+let filtered = [];
+const charts = {};
+
+// ==========================================================
+// LOAD
+// ==========================================================
+async function loadData() {
+  show('loadingState'); hide('main'); hide('errorState');
+  try {
+    if (ENDPOINT.startsWith('PASTE_')) throw new Error('ENDPOINT not configured. Edit dashboard.html and paste your Apps Script /exec URL.');
+    const res = await fetch(ENDPOINT, { redirect: 'follow' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+
+    rawData = (json.data || []).map(normalize);
+    document.getElementById('totalCount').textContent = rawData.length;
+
+    populateFilters();
+    onFilterChange();
+    hide('loadingState'); show('main');
+  } catch (e) {
+    hide('loadingState');
+    document.getElementById('errorMsg').textContent = e.message;
+    show('errorState');
+  }
+}
+
+function normalize(row) {
+  const q2Selected = [];
+  for (let i = 1; i <= 14; i++) {
+    if (Number(row['Teacher_Profile_Q2_Teacher_Profile_Q2_Op' + i]) === 1) q2Selected.push('Op' + i);
+  }
+  const q3Selected = [];
+  for (let i = 1; i <= 11; i++) {
+    if (Number(row['Teacher_Profile_Q3_Teacher_Profile_Q3_Op' + i]) === 1) q3Selected.push('Op' + i);
+  }
+  const q1Raw = row['Teacher_Profile_Q1'] || '';
+  const q1Key = String(q1Raw).replace('Teacher_Profile_Q1_', '');
+  return {
+    observer: row['Observer Name'] || '',
+    district: row['District'] || '',
+    block: row['Block'] || '',
+    udise: row['Udise Code'] || '',
+    school: row['School'] || '',
+    teacher: row['Teacher Name'] || '',
+    type: row['Teacher Type'] || '',
+    g1: Number(row['Grade 1']) || 0,
+    g2: Number(row['Grade 2']) || 0,
+    g3: Number(row['Grade 3']) || 0,
+    enrol: Number(row['Total Enrolment']) || 0,
+    teachers: Number(row['Total Teachers']) || 0,
+    ptr: computePtr(Number(row['Total Enrolment']) || 0, Number(row['Total Teachers']) || 0),
+    ptrBucket: getPtrBucketKey(computePtr(Number(row['Total Enrolment']) || 0, Number(row['Total Teachers']) || 0)),
+    q1Key,
+    q1Label: LABELS.Q1[q1Key] || '—',
+    q2Selected,
+    q3Selected,
+    q2Qual: row['Teacher_Profile_Q2_Qualitative'] || '',
+    q3Qual: row['Teacher_Profile_Q3_Qualitative'] || ''
+  };
+}
+
+// ==========================================================
+// FILTERS
+// ==========================================================
+function populateFilters() {
+  const districts = [...new Set(rawData.map(r => r.district))].filter(Boolean).sort();
+  const dSel = document.getElementById('fDistrict');
+  dSel.innerHTML = '<option value="">All districts</option>' + districts.map(d => `<option>${esc(d)}</option>`).join('');
+
+  // PTR: show only buckets with ≥1 record (preserves bucket order)
+  const ptrPresent = new Set(rawData.map(r => r.ptrBucket).filter(Boolean));
+  const pSel = document.getElementById('fPtr');
+  pSel.innerHTML = '<option value="">All PTR</option>' +
+    PTR_BUCKETS.filter(b => ptrPresent.has(b.key))
+      .map(b => `<option value="${b.key}">PTR ${b.label}</option>`).join('');
+
+  refreshBlockFilter();
+}
+
+function refreshBlockFilter() {
+  const d = document.getElementById('fDistrict').value;
+  const blocks = [...new Set(rawData.filter(r => !d || r.district === d).map(r => r.block))].filter(Boolean).sort();
+  const bSel = document.getElementById('fBlock');
+  const prev = bSel.value;
+  bSel.innerHTML = '<option value="">All blocks</option>' + blocks.map(b => `<option>${esc(b)}</option>`).join('');
+  if (blocks.includes(prev)) bSel.value = prev;
+}
+
+function onFilterChange() {
+  refreshBlockFilter();
+  const d = document.getElementById('fDistrict').value;
+  const b = document.getElementById('fBlock').value;
+  const t = document.getElementById('fType').value;
+  const h = document.getElementById('fHours').value;
+  const p = document.getElementById('fPtr').value;
+  filtered = rawData.filter(r =>
+    (!d || r.district === d) &&
+    (!b || r.block === b) &&
+    (!t || r.type === t) &&
+    (!h || r.q1Key === h) &&
+    (!p || r.ptrBucket === p)
+  );
+  document.getElementById('filteredCount').textContent = filtered.length;
+  renderAll();
+}
+
+function resetFilters() {
+  document.getElementById('fDistrict').value = '';
+  document.getElementById('fBlock').value = '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fHours').value = '';
+  document.getElementById('fPtr').value = '';
+  onFilterChange();
+}
+
+// ==========================================================
+// RENDER
+// ==========================================================
+function renderAll() {
+  renderMetaStrip();
+  renderQ1Distribution();
+  renderQ2BurdenMap();
+  renderCrossCutHeatmap();
+  renderGapScatter();
+  renderCooccurrence();
+  renderQual('q2');
+  renderQual('q3');
+}
+
+function renderMetaStrip() {
+  const unique = (k) => new Set(filtered.map(r => r[k])).size;
+  document.getElementById('metaObs').textContent = filtered.length;
+  document.getElementById('metaDistricts').textContent = unique('district');
+  document.getElementById('metaBlocks').textContent = unique('block');
+  document.getElementById('metaSchools').textContent = unique('udise');
+}
+
+function renderDistrictChart() {
+  const counts = {};
+  filtered.forEach(r => counts[r.district] = (counts[r.district] || 0) + 1);
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  makeBar('chartDistrict', {
+    labels: entries.map(e => e[0]),
+    datasets: [{ data: entries.map(e => e[1]), backgroundColor: PALETTE[0], borderRadius: 4 }]
+  }, { indexAxis: 'y', plugins: { legend: { display: false } } });
+}
+
+function renderBlockTable() {
+  const agg = {};
+  filtered.forEach(r => {
+    const k = r.district + '||' + r.block;
+    agg[k] = (agg[k] || 0) + 1;
+  });
+  const rows = Object.entries(agg)
+    .map(([k, v]) => { const [d, b] = k.split('||'); return { d, b, v }; })
+    .sort((a, b) => a.d.localeCompare(b.d) || b.v - a.v);
+  document.getElementById('blockTableBody').innerHTML = rows.map(r =>
+    `<tr><td>${esc(r.d)}</td><td>${esc(r.b)}</td><td class="text-right font-medium">${r.v}</td></tr>`
+  ).join('') || '<tr><td colspan="3" class="text-center text-slate-400 py-8">No data</td></tr>';
+}
+
+// --- Q1: Teaching time distribution (editorial single-chart) ---
+function renderQ1Distribution() {
+  const keys = ['Op1','Op2','Op3','Op4','Op5'];
+  const shortLabels = ['4+', '2–4', '1–2', '<1', '0'];
+  // Warning gradient: good → critical
+  const colors = ['#1a6b4a', '#6fcf97', '#e9a23b', '#d65a2e', '#7a2e2e'];
+
+  const counts = keys.map(k => filtered.filter(r => r.q1Key === k).length);
+  const total = counts.reduce((a, b) => a + b, 0);
+  const twoPlus = counts[0] + counts[1];
+  const pct = total ? Math.round((twoPlus / total) * 100) : 0;
+  const underOne = counts[3] + counts[4];
+  const underOnePct = total ? Math.round((underOne / total) * 100) : 0;
+
+  // Dynamic insight text
+  const insightEl = document.getElementById('q1Insight');
+  if (!total) {
+    insightEl.innerHTML = 'No observations match the current filters.';
+  } else if (pct >= 80) {
+    insightEl.innerHTML = `<b>${pct}%</b> teach <b>2+ hrs/day</b>. Teaching time is not the deficit here — burden is.`;
+  } else if (pct >= 50) {
+    insightEl.innerHTML = `<b>${pct}%</b> teach 2+ hrs/day; <b>${underOnePct}%</b> teach under an hour. Teaching time is uneven across the cohort.`;
+  } else {
+    insightEl.innerHTML = `Only <b>${pct}%</b> teach 2+ hrs/day. Teaching time itself is the deficit.`;
+  }
+
+  if (charts['chartQ1Dist']) charts['chartQ1Dist'].destroy();
+  const ctx = document.getElementById('chartQ1Dist');
+  if (!ctx) return;
+
+  charts['chartQ1Dist'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: shortLabels,
+      datasets: [{
+        data: counts,
+        backgroundColor: colors,
+        borderRadius: 2,
+        barThickness: 56,
+        maxBarThickness: 70
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 10, bottom: 0 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1814',
+          padding: 10,
+          titleFont: { family: 'Noto Sans Devanagari, Inter', size: 12, weight: '500' },
+          bodyFont: { family: 'Inter', size: 12 },
+          callbacks: {
+            title: (items) => LABELS.Q1[keys[items[0].dataIndex]] || shortLabels[items[0].dataIndex],
+            label: (item) => {
+              const n = item.parsed.y;
+              const p = total ? Math.round((n / total) * 100) : 0;
+              return `${n} teacher${n === 1 ? '' : 's'} · ${p}%`;
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          border: { display: true, color: '#c9bfab' },
+          title: {
+            display: true,
+            text: 'hrs/day taught',
+            color: '#8a8170',
+            font: { size: 12, family: 'Inter', weight: '400' },
+            padding: { top: 10 }
+          },
+          ticks: {
+            color: '#3d3730',
+            font: { size: 14, family: 'Inter', weight: '500' },
+            padding: 6
+          }
+        },
+        y: {
+          beginAtZero: true,
+          grid: { color: '#ebe3d4', drawBorder: false, lineWidth: 1 },
+          border: { display: false },
+          ticks: {
+            color: '#8a8170',
+            font: { size: 12, family: 'Inter' },
+            padding: 10
+          }
+        }
+      }
+    }
+  });
+}
+
+// --- Q2: Burden map (HTML table with category-colored row pills + bars) ---
+function renderQ2BurdenMap() {
+  const keys = Array.from({ length: 14 }, (_, i) => 'Op' + (i + 1));
+  const total = filtered.length || 1;
+
+  // Count selections per option
+  const counts = {};
+  keys.forEach(k => counts[k] = 0);
+  filtered.forEach(r => (r.q2Selected || []).forEach(k => counts[k]++));
+
+  // Sort: category block first (admin→ops→structural→events→other), then by count within
+  const catOrder = { admin: 0, ops: 1, structural: 2, events: 3, other: 4 };
+  const sorted = keys.slice().sort((a, b) => {
+    const ca = CAT_OF[a], cb = CAT_OF[b];
+    if (ca !== cb) return (catOrder[ca] ?? 99) - (catOrder[cb] ?? 99);
+    return counts[b] - counts[a];
+  });
+
+  // Determine a visual max so bars don't look tiny when numbers are small
+  const maxPct = Math.max(...sorted.map(k => (counts[k] / total) * 100));
+  const scaleMax = Math.max(50, Math.ceil(maxPct / 10) * 10);
+
+  let html = '<table class="burden-map"><tbody>';
+  sorted.forEach(k => {
+    const cat = CAT_OF[k] || 'other';
+    const pct = Math.round((counts[k] / total) * 1000) / 10;
+    const barWidth = Math.max(0, Math.min(100, (pct / scaleMax) * 100));
+    const label = LABELS.Q2[k] || k;
+    const n = counts[k];
+    const tooltip = `${label} · ${n} teacher${n === 1 ? '' : 's'} · ${pct}%`;
+    html += `
+      <tr title="${esc(tooltip)}">
+        <td class="b-label"><div class="row-box cat-fill-${cat}">${esc(label)}</div></td>
+        <td class="b-bar">
+          <div class="burden-bar-track">
+            <div class="burden-bar cat-bar-${cat}" style="width: ${barWidth}%;"></div>
+            <span class="burden-bar-value">${pct}%</span>
+          </div>
+        </td>
+      </tr>`;
+  });
+  html += '</tbody></table>';
+
+  const el = document.getElementById('burdenMapContainer');
+  if (el) el.innerHTML = html;
+}
+
+
+// --- Chart 3: Cross-cut heatmap (Q2 activities × subgroup) ---
+function setCrossCut(cut, btn) {
+  currentCrossCut = cut;
+  document.querySelectorAll('.cut-tab').forEach(t => t.classList.toggle('active', t === btn));
+  renderCrossCutHeatmap();
+}
+
+function renderCrossCutHeatmap() {
+  // Column dimension (subgroups)
+  let subgroupKeys, subgroupLabels, inSubgroup;
+  // For "By category" mode, columns default to districts (most data-rich)
+  const colCut = (currentCrossCut === 'category') ? 'district' : currentCrossCut;
+
+  if (colCut === 'all' || colCut === 'district') {
+    subgroupKeys = [...new Set(filtered.map(r => r.district))].filter(Boolean).sort();
+    subgroupLabels = subgroupKeys;
+    inSubgroup = (row, s) => row.district === s;
+  } else if (colCut === 'type') {
+    subgroupKeys = ['Asst','SM','HM_InCharge'];
+    subgroupLabels = ['Asst. Teacher', 'Siksha Mitra', 'HM / In-Charge'];
+    inSubgroup = (row, s) => row.type === s;
+  } else if (colCut === 'hours') {
+    subgroupKeys = ['Op1','Op2','Op3','Op4','Op5'];
+    subgroupLabels = ['4+ hrs', '2–4 hrs', '1–2 hrs', '<1 hr', '0 hrs'];
+    inSubgroup = (row, s) => row.q1Key === s;
+  } else if (colCut === 'ptr') {
+    const present = new Set(filtered.map(r => r.ptrBucket).filter(Boolean));
+    const inOrder = PTR_BUCKETS.filter(b => present.has(b.key));
+    subgroupKeys = inOrder.map(b => b.key);
+    subgroupLabels = inOrder.map(b => 'PTR ' + b.label);
+    inSubgroup = (row, s) => row.ptrBucket === s;
+  } else {
+    subgroupKeys = []; subgroupLabels = []; inSubgroup = () => false;
+  }
+
+  const subgroupSizes = subgroupKeys.map(s => filtered.filter(r => inSubgroup(r, s)).length);
+
+  // Category mode: rows = 5 categories; cell = % of subgroup that selected ≥1 activity in that category
+  if (currentCrossCut === 'category') {
+    const catOrder = ['admin', 'ops', 'structural', 'events', 'other'];
+
+    // For each subgroup, % of teachers who have ≥1 Q2 selection in each category
+    const matrix = {};
+    catOrder.forEach(cat => {
+      matrix[cat] = subgroupKeys.map(s => {
+        const sub = filtered.filter(r => inSubgroup(r, s));
+        if (!sub.length) return null;
+        const sel = sub.filter(r => (r.q2Selected || []).some(op => CAT_OF[op] === cat)).length;
+        return Math.round((sel / sub.length) * 100);
+      });
+    });
+
+    let html = '<table class="heatmap"><thead><tr><th></th>';
+    subgroupLabels.forEach((lbl, i) => {
+      html += `<th>${esc(lbl)}<small>n=${subgroupSizes[i]}</small></th>`;
+    });
+    html += '</tr></thead><tbody>';
+
+    catOrder.forEach(cat => {
+      html += '<tr>';
+      html += `<td class="cc-row-label"><div class="row-box cat-fill-${cat}">${esc(CAT_META[cat].label)}</div></td>`;
+      matrix[cat].forEach((pct, i) => {
+        if (pct == null || subgroupSizes[i] === 0) { html += '<td class="cell-empty"></td>'; return; }
+        if (pct === 0) {
+          html += `<td class="cell" style="background:#faf6ee;color:#c9bfab;" title="${esc(CAT_META[cat].label)} · ${esc(subgroupLabels[i])}: 0%">—</td>`;
+          return;
+        }
+        const bg = heatColor(pct);
+        const txt = heatTextColor(pct);
+        const hotspot = pct >= 50 ? 'hotspot' : '';
+        const n = Math.round(pct * subgroupSizes[i] / 100);
+        const tooltip = `${CAT_META[cat].label} · ${subgroupLabels[i]}: ${pct}% (${n} of ${subgroupSizes[i]})`;
+        html += `<td class="cell ${hotspot}" style="background:${bg};color:${txt};" title="${esc(tooltip)}">${pct}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    html += '<div class="coocur-note">Columns show districts. Cell = % of teachers in that district selecting ≥1 activity in the category.</div>';
+
+    document.getElementById('heatmapContainer').innerHTML = html;
+    return;
+  }
+
+  // Activity mode (default): 14 Q2 rows
+  const q2Keys = Array.from({ length: 14 }, (_, i) => 'Op' + (i + 1));
+  const totalCounts = {};
+  q2Keys.forEach(k => totalCounts[k] = 0);
+  filtered.forEach(r => (r.q2Selected || []).forEach(k => totalCounts[k]++));
+
+  // Sort: category block first (admin→ops→structural→events→other), then by count within
+  const catOrder = { admin: 0, ops: 1, structural: 2, events: 3, other: 4 };
+  const sortedKeys = q2Keys.slice().sort((a, b) => {
+    const ca = CAT_OF[a], cb = CAT_OF[b];
+    if (ca !== cb) return (catOrder[ca] ?? 99) - (catOrder[cb] ?? 99);
+    return totalCounts[b] - totalCounts[a];
+  });
+
+  const matrix = {};
+  sortedKeys.forEach(k => {
+    matrix[k] = subgroupKeys.map(s => {
+      const sub = filtered.filter(r => inSubgroup(r, s));
+      if (!sub.length) return null;
+      const sel = sub.filter(r => (r.q2Selected || []).includes(k)).length;
+      return Math.round((sel / sub.length) * 100);
+    });
+  });
+
+  let html = '<table class="heatmap"><thead><tr><th></th>';
+  subgroupLabels.forEach((lbl, i) => {
+    html += `<th>${esc(lbl)}<small>n=${subgroupSizes[i]}</small></th>`;
+  });
+  html += '</tr></thead><tbody>';
+
+  sortedKeys.forEach(k => {
+    const cat = CAT_OF[k] || 'other';
+    html += '<tr>';
+    html += `<td class="cc-row-label"><div class="row-box cat-fill-${cat}">${esc(LABELS.Q2[k])}</div></td>`;
+    matrix[k].forEach((pct, i) => {
+      if (pct == null || subgroupSizes[i] === 0) { html += '<td class="cell-empty"></td>'; return; }
+      if (pct === 0) {
+        html += `<td class="cell" style="background:#faf6ee;color:#c9bfab;" title="${esc(LABELS.Q2[k])} · ${esc(subgroupLabels[i])}: 0%">—</td>`;
+        return;
+      }
+      const bg = heatColor(pct);
+      const txt = heatTextColor(pct);
+      const hotspot = pct >= 50 ? 'hotspot' : '';
+      const n = Math.round(pct * subgroupSizes[i] / 100);
+      const tooltip = `${LABELS.Q2[k]} · ${subgroupLabels[i]}: ${pct}% (${n} of ${subgroupSizes[i]})`;
+      html += `<td class="cell ${hotspot}" style="background:${bg};color:${txt};" title="${esc(tooltip)}">${pct}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+
+  document.getElementById('heatmapContainer').innerHTML = html;
+}
+
+// Sequential navy gradient — cream-bg-friendly, perceptually stepped
+function heatColor(pct) {
+  if (pct < 10)  return '#f0f4fa';
+  if (pct < 20)  return '#cfd8e8';
+  if (pct < 35)  return '#a1bad1';
+  if (pct < 50)  return '#6d94ba';
+  if (pct < 75)  return '#426ba1';
+  return '#1e3a8a';
+}
+function heatTextColor(pct) {
+  return pct >= 40 ? '#ffffff' : '#1a1814';
+}
+
+
+// --- Chart 4: Gap scatter (burden × priority-to-fix) ---
+function renderGapScatter() {
+  const total = filtered.length || 1;
+
+  // Count Q2 selections
+  const q2Counts = {};
+  for (let i = 1; i <= 14; i++) q2Counts['Op' + i] = 0;
+  filtered.forEach(r => (r.q2Selected || []).forEach(k => q2Counts[k]++));
+
+  // Count Q3 selections
+  const q3Counts = {};
+  for (let i = 1; i <= 11; i++) q3Counts['Op' + i] = 0;
+  filtered.forEach(r => (r.q3Selected || []).forEach(k => q3Counts[k]++));
+
+  // Compile points — only Q2 keys that have a Q3 counterpart
+  const points = Object.keys(Q2_TO_Q3).map(q2k => {
+    const q3k = Q2_TO_Q3[q2k];
+    const burden = Math.round((q2Counts[q2k] / total) * 1000) / 10;
+    const fix    = Math.round((q3Counts[q3k] / total) * 1000) / 10;
+    const gap    = Math.round((burden - fix) * 10) / 10;
+    const cat    = CAT_OF[q2k];
+    return {
+      x: burden, y: fix, gap,
+      key: q2k,
+      short: Q2_SHORT[q2k],
+      full: LABELS.Q2[q2k],
+      cat,
+      color: CAT_META[cat].color
+    };
+  });
+
+  // Scale: slightly above the max, rounded up to nearest 5
+  const maxVal = Math.max(5, ...points.map(p => Math.max(p.x, p.y)));
+  const scaleMax = Math.ceil((maxVal + 3) / 5) * 5;
+
+  // Dynamic "largest gap" insight
+  const byAbsGap = points.slice().sort((a, b) => Math.abs(b.gap) - Math.abs(a.gap));
+  const top = byAbsGap[0];
+  const insightEl = document.getElementById('q4Insight');
+  if (top && top.x + top.y > 0) {
+    const sign = top.gap > 0 ? '+' : '';
+    const flavor = top.gap > 0
+      ? 'silent burden — teachers feel it but don\'t flag it for fixing'
+      : 'priority mismatch — teachers want it fixed more than they feel burdened';
+    insightEl.innerHTML = `Burden (Q2) vs priority-to-fix (Q3). <b>Largest gap:</b> ${esc(top.full)} — ${top.x}% burden vs ${top.y}% want fixed (${sign}${top.gap}%); ${flavor}.`;
+  } else {
+    insightEl.innerHTML = 'Burden (Q2) vs priority-to-fix (Q3). No data.';
+  }
+
+  // Only label points that are "interesting" — high burden OR high fix OR large gap
+  // (this is the fix for the crowded lower-left: small points stay unlabeled)
+  const labelThreshold = (p) => p.x >= 15 || p.y >= 15 || Math.abs(p.gap) >= 10;
+
+  // Plugin: paint quadrant backgrounds + quadrant labels
+  const quadMid = scaleMax / 2;
+  const quadrants = {
+    id: 'q4Quadrants',
+    beforeDraw(chart) {
+      const { ctx, chartArea, scales } = chart;
+      if (!chartArea) return;
+      const { top, bottom, left, right } = chartArea;
+      const xMid = scales.x.getPixelForValue(quadMid);
+      const yMid = scales.y.getPixelForValue(quadMid);
+
+      ctx.save();
+      // Top-left: Low-hanging fix (amber wash)
+      ctx.fillStyle = 'rgba(252, 211, 77, 0.14)';
+      ctx.fillRect(left, top, xMid - left, yMid - top);
+      // Top-right: Aligned priorities (green wash)
+      ctx.fillStyle = 'rgba(134, 239, 172, 0.14)';
+      ctx.fillRect(xMid, top, right - xMid, yMid - top);
+      // Bottom-right: Silent burden (red wash)
+      ctx.fillStyle = 'rgba(252, 165, 165, 0.14)';
+      ctx.fillRect(xMid, yMid, right - xMid, bottom - yMid);
+
+      // Corner labels
+      ctx.font = '600 10.5px Inter, sans-serif';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#8b4d0f';
+      ctx.fillText('LOW-HANGING FIX', left + 10, top + 10);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#065f46';
+      ctx.fillText('ALIGNED PRIORITIES', right - 10, top + 10);
+      ctx.textBaseline = 'bottom';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#991b1b';
+      ctx.fillText('SILENT BURDEN', right - 10, bottom - 10);
+      ctx.restore();
+    }
+  };
+
+  // Plugin: selective labels for interesting points only
+  const pointLabels = {
+    id: 'q4Labels',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(1); // main scatter dataset
+      if (!meta) return;
+      ctx.save();
+      ctx.font = '500 12px "Noto Sans Devanagari", Inter, sans-serif';
+      ctx.textBaseline = 'middle';
+      meta.data.forEach((pt, i) => {
+        const d = chart.data.datasets[1].data[i];
+        if (!d || !labelThreshold(d)) return;
+        // Push label to the right of the dot; flip left if near right edge
+        const flip = pt.x > chart.chartArea.right - 120;
+        ctx.textAlign = flip ? 'right' : 'left';
+        ctx.fillStyle = '#1a1814';
+        const dx = flip ? -14 : 14;
+        ctx.fillText(d.short, pt.x + dx, pt.y);
+      });
+      ctx.restore();
+    }
+  };
+
+  if (charts['chartGap']) charts['chartGap'].destroy();
+  const ctx = document.getElementById('chartGap');
+  if (!ctx) return;
+
+  charts['chartGap'] = new Chart(ctx, {
+    type: 'scatter',
+    data: {
+      datasets: [
+        // Parity line (y = x) — drawn first so it sits under the points
+        {
+          type: 'line',
+          label: 'parity',
+          data: [{ x: 0, y: 0 }, { x: scaleMax, y: scaleMax }],
+          borderColor: 'rgba(107, 99, 88, 0.35)',
+          borderDash: [5, 5],
+          borderWidth: 1,
+          pointRadius: 0,
+          fill: false,
+          showLine: true,
+          tension: 0
+        },
+        // Main scatter
+        {
+          label: 'activities',
+          data: points,
+          parsing: false,
+          backgroundColor: points.map(p => p.color),
+          borderColor: '#faf6ee',
+          borderWidth: 2,
+          pointRadius: 9,
+          pointHoverRadius: 11
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      layout: { padding: { top: 20, right: 30, left: 5, bottom: 5 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#1a1814',
+          padding: 12,
+          titleFont: { family: 'Noto Sans Devanagari, Inter', size: 13, weight: '600' },
+          bodyFont: { family: 'Inter', size: 12 },
+          callbacks: {
+            title: (items) => items[0].raw.full || '',
+            label: (item) => {
+              const d = item.raw;
+              return [
+                `Burden:       ${d.x}%`,
+                `Want fixed:  ${d.y}%`,
+                `Gap:            ${d.gap > 0 ? '+' : ''}${d.gap}%`,
+                `Category:  ${CAT_META[d.cat].label}`
+              ];
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          type: 'linear', min: 0, max: scaleMax,
+          title: { display: true, text: '% teachers flagged as burden (Q2)', font: { size: 12, family: 'Inter' }, color: '#8a8170', padding: { top: 8 } },
+          grid: { color: '#ebe3d4', drawBorder: false },
+          border: { display: false },
+          ticks: { color: '#8a8170', font: { size: 11, family: 'Inter' }, callback: v => v + '%', stepSize: 5 }
+        },
+        y: {
+          type: 'linear', min: 0, max: scaleMax,
+          title: { display: true, text: '% teachers want fixed (Q3)', font: { size: 12, family: 'Inter' }, color: '#8a8170' },
+          grid: { color: '#ebe3d4', drawBorder: false },
+          border: { display: false },
+          ticks: { color: '#8a8170', font: { size: 11, family: 'Inter' }, callback: v => v + '%', stepSize: 5 }
+        }
+      }
+    },
+    plugins: [quadrants, pointLabels]
+  });
+
+  // Legend: compact category chips live in the section markup above the chart.
+  // (We don't render the old activity-list legend here anymore.)
+  document.getElementById('gapLegend').innerHTML = '';
+}
+
+
+// --- Chart 5: Co-occurrence matrix (Q2 burden → Q3 fix pattern) ---
+// --- Chart 5 view state ---
+let coocurView = 'activity';  // 'activity' | 'category' | 'district' | 'type' | 'hours'
+let coocurSub = null;         // selected sub-filter value (for district/type/hours)
+
+function setCoocurView(view, btn) {
+  coocurView = view;
+  coocurSub = null;
+  document.querySelectorAll('#coocurTabs .cut-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const wrap = document.getElementById('coocurSubWrap');
+  const sel = document.getElementById('coocurSubSelect');
+
+  if (view === 'district' || view === 'type' || view === 'hours' || view === 'ptr') {
+    // Populate dropdown with values from filtered data
+    let opts = [];
+    if (view === 'district') {
+      opts = [...new Set(filtered.map(r => r.district))].filter(Boolean).sort();
+    } else if (view === 'type') {
+      opts = [...new Set(filtered.map(r => r.type))].filter(Boolean)
+        .sort((a, b) => (['Asst', 'SM', 'HM_InCharge'].indexOf(a)) - (['Asst', 'SM', 'HM_InCharge'].indexOf(b)));
+    } else if (view === 'hours') {
+      opts = [...new Set(filtered.map(r => r.q1Key))].filter(Boolean)
+        .sort((a, b) => parseInt(a.replace('Op', '')) - parseInt(b.replace('Op', '')));
+    } else if (view === 'ptr') {
+      const present = new Set(filtered.map(r => r.ptrBucket).filter(Boolean));
+      opts = PTR_BUCKETS.filter(b => present.has(b.key)).map(b => b.key);
+    }
+    sel.innerHTML = opts.map(v => {
+      let label;
+      if (view === 'type')      label = ttLabel(v);
+      else if (view === 'hours') label = LABELS.Q1[v] || v;
+      else if (view === 'ptr')   label = 'PTR ' + (PTR_LABEL[v] || v);
+      else                       label = v;
+      return `<option value="${esc(v)}">${esc(label)}</option>`;
+    }).join('');
+    coocurSub = opts[0] || null;
+    sel.value = coocurSub || '';
+    wrap.style.display = '';
+  } else {
+    wrap.style.display = 'none';
+  }
+
+  renderCooccurrence();
+}
+
+function setCoocurSub(val) {
+  coocurSub = val;
+  renderCooccurrence();
+}
+
+function renderCooccurrence() {
+  const container = document.getElementById('coocurContainer');
+  const legendEl = document.getElementById('coocurLegend');
+
+  // Decide which rows of `filtered` to use based on view
+  let data = filtered;
+  let viewBadge = '';
+  if (coocurView === 'district' && coocurSub) {
+    data = filtered.filter(r => r.district === coocurSub);
+    viewBadge = `<div class="coocur-view-note">Showing: <b>${esc(coocurSub)}</b> district · ${data.length} observations</div>`;
+  } else if (coocurView === 'type' && coocurSub) {
+    data = filtered.filter(r => r.type === coocurSub);
+    viewBadge = `<div class="coocur-view-note">Showing: <b>${esc(ttLabel(coocurSub))}</b> · ${data.length} observations</div>`;
+  } else if (coocurView === 'hours' && coocurSub) {
+    data = filtered.filter(r => r.q1Key === coocurSub);
+    viewBadge = `<div class="coocur-view-note">Showing: <b>${esc(LABELS.Q1[coocurSub] || coocurSub)}</b> · ${data.length} observations</div>`;
+  } else if (coocurView === 'ptr' && coocurSub) {
+    data = filtered.filter(r => r.ptrBucket === coocurSub);
+    viewBadge = `<div class="coocur-view-note">Showing: <b>PTR ${esc(PTR_LABEL[coocurSub] || coocurSub)}</b> · ${data.length} observations</div>`;
+  }
+
+  if (data.length === 0) {
+    container.innerHTML = viewBadge + '<div class="p-6 text-center text-slate-500">No observations in this view.</div>';
+    legendEl.innerHTML = '';
+    return;
+  }
+
+  // Branch: category view aggregates at category level; all others use activity level
+  if (coocurView === 'category') {
+    container.innerHTML = viewBadge + renderCooccurCategoryHTML(data);
+    legendEl.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = viewBadge + renderCooccurActivityHTML(data);
+  legendEl.innerHTML = '';
+}
+
+// ---- Activity-level matrix (14 Q2 rows × 11 Q3 cols) ----
+function renderCooccurActivityHTML(data) {
+  const catOrder = { admin: 0, ops: 1, structural: 2, events: 3, other: 4 };
+
+  const rowKeys = Array.from({ length: 14 }, (_, i) => 'Op' + (i + 1));
+  const colKeys = Object.keys(Q2_TO_Q3);
+
+  const q2Counts = {};
+  rowKeys.forEach(k => {
+    q2Counts[k] = data.filter(r => (r.q2Selected || []).includes(k)).length;
+  });
+
+  const byCategoryFreq = (a, b) => {
+    const catA = CAT_OF[a], catB = CAT_OF[b];
+    if (catA !== catB) return (catOrder[catA] ?? 99) - (catOrder[catB] ?? 99);
+    return q2Counts[b] - q2Counts[a];
+  };
+  rowKeys.sort(byCategoryFreq);
+  colKeys.sort(byCategoryFreq);
+
+  const matrix = {};
+  rowKeys.forEach(rowKey => {
+    const teachersInRow = data.filter(r => (r.q2Selected || []).includes(rowKey));
+    const denom = teachersInRow.length;
+    matrix[rowKey] = colKeys.map(colKey => {
+      const q3k = Q2_TO_Q3[colKey];
+      if (denom === 0) return null;
+      const count = teachersInRow.filter(r => (r.q3Selected || []).includes(q3k)).length;
+      return Math.round((count / denom) * 100);
+    });
+  });
+
+  let html = '<table class="coocur"><tbody>';
+  html += '<tr><td></td>';
+  colKeys.forEach(colKey => {
+    const colCat = CAT_OF[colKey] || 'other';
+    html += `<td class="col-label"><div class="col-box cat-fill-${colCat}">${esc(LABELS.Q3[Q2_TO_Q3[colKey]])}</div></td>`;
+  });
+  html += '</tr>';
+
+  rowKeys.forEach(rowKey => {
+    const rowCat = CAT_OF[rowKey] || 'other';
+    html += '<tr>';
+    html += `<td class="row-label"><div class="row-box cat-fill-${rowCat}">${esc(LABELS.Q2[rowKey])}</div></td>`;
+    matrix[rowKey].forEach((pct, colIdx) => {
+      const colKey = colKeys[colIdx];
+      if (pct == null) { html += '<td class="cell cell-empty" title="No teachers selected this row"></td>'; return; }
+      if (pct === 0) {
+        const tt = `${LABELS.Q2[rowKey]} → ${LABELS.Q3[Q2_TO_Q3[colKey]]}: 0%`;
+        html += `<td class="cell cell-empty" title="${esc(tt)}"></td>`;
+        return;
+      }
+      const bg = heatColor(pct);
+      const txt = heatTextColor(pct);
+      const n = Math.round(pct * q2Counts[rowKey] / 100);
+      const tooltip = `${LABELS.Q2[rowKey]} (Q2 burden)\n→ ${LABELS.Q3[Q2_TO_Q3[colKey]]} (Q3 fix)\n${pct}% (${n} of ${q2Counts[rowKey]})`;
+      html += `<td class="cell" style="background:${bg};color:${txt};" title="${esc(tooltip)}">${pct}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderCooccurActivityLegend(data) {
+  const rowKeys = Array.from({ length: 14 }, (_, i) => 'Op' + (i + 1));
+  const q2Counts = {};
+  rowKeys.forEach(k => {
+    q2Counts[k] = data.filter(r => (r.q2Selected || []).includes(k)).length;
+  });
+  const byCat = {};
+  Object.keys(CAT_META).forEach(c => byCat[c] = []);
+  rowKeys.forEach(k => {
+    const c = CAT_OF[k];
+    if (c && byCat[c]) byCat[c].push({ key: k, full: LABELS.Q2[k], count: q2Counts[k] });
+  });
+  let legendHtml = '<div class="legend-grid">';
+  Object.keys(CAT_META).forEach(c => {
+    if (!byCat[c] || byCat[c].length === 0) return;
+    const items = byCat[c].slice().sort((a, b) => b.count - a.count);
+    legendHtml += `
+      <div class="legend-group">
+        <div class="legend-swatch" style="background:${CAT_META[c].color};"></div>
+        <div>
+          <div class="legend-cat-name">${CAT_META[c].label}</div>
+          <div class="legend-items">${items.map(i => `<div>${esc(i.full)}</div>`).join('')}</div>
+        </div>
+      </div>`;
+  });
+  legendHtml += '</div>';
+  return legendHtml;
+}
+
+// ---- Category-level matrix (5 Q2 categories × 4 Q3 categories) ----
+// Row: of teachers with ≥1 Q2 selection in that category, what % have ≥1 Q3 selection in the column category?
+function renderCooccurCategoryHTML(data) {
+  const rowCats = ['admin', 'ops', 'structural', 'events', 'other'];
+  // Structural has no Q3 counterpart, so Q3 categories = the other 4
+  const colCats = ['admin', 'ops', 'events', 'other'];
+
+  // For each teacher, compute which Q2 categories and Q3 categories they selected
+  const perTeacher = data.map(r => {
+    const q2Cats = new Set((r.q2Selected || []).map(op => CAT_OF[op]).filter(Boolean));
+    const q3Selected = r.q3Selected || [];
+    // Map Q3 ops back to categories via reverse Q2_TO_Q3
+    const q3Cats = new Set();
+    q3Selected.forEach(q3k => {
+      // find Q2 key whose Q3 counterpart is q3k
+      const q2k = Object.keys(Q2_TO_Q3).find(k => Q2_TO_Q3[k] === q3k);
+      if (q2k) {
+        const cat = CAT_OF[q2k];
+        if (cat) q3Cats.add(cat);
+      }
+    });
+    return { q2Cats, q3Cats };
+  });
+
+  // Row denominators
+  const rowDenom = {};
+  rowCats.forEach(rc => {
+    rowDenom[rc] = perTeacher.filter(t => t.q2Cats.has(rc)).length;
+  });
+
+  // Build matrix: matrix[rowCat][colCat] = %
+  const matrix = {};
+  rowCats.forEach(rc => {
+    const teachers = perTeacher.filter(t => t.q2Cats.has(rc));
+    matrix[rc] = {};
+    colCats.forEach(cc => {
+      if (teachers.length === 0) { matrix[rc][cc] = null; return; }
+      const count = teachers.filter(t => t.q3Cats.has(cc)).length;
+      matrix[rc][cc] = Math.round((count / teachers.length) * 100);
+    });
+  });
+
+  let html = '<table class="coocur"><tbody>';
+  // Column header row
+  html += '<tr><td></td>';
+  colCats.forEach(cc => {
+    html += `<td class="col-label"><div class="col-box cat-fill-${cc}">${esc(CAT_META[cc].label)}</div></td>`;
+  });
+  html += '</tr>';
+  // Data rows
+  rowCats.forEach(rc => {
+    html += '<tr>';
+    html += `<td class="row-label"><div class="row-box cat-fill-${rc}">${esc(CAT_META[rc].label)} <span style="opacity:.65; font-weight:400;">(n=${rowDenom[rc]})</span></div></td>`;
+    colCats.forEach(cc => {
+      const pct = matrix[rc][cc];
+      if (pct == null) { html += '<td class="cell cell-empty"></td>'; return; }
+      if (pct === 0) {
+        const tt = `${CAT_META[rc].label} → ${CAT_META[cc].label}: 0%`;
+        html += `<td class="cell cell-empty" title="${esc(tt)}"></td>`;
+        return;
+      }
+      const bg = heatColor(pct);
+      const txt = heatTextColor(pct);
+      const n = Math.round(pct * rowDenom[rc] / 100);
+      const tooltip = `${CAT_META[rc].label} (Q2 burden bucket)\n→ ${CAT_META[cc].label} (Q3 fix bucket)\n${pct}% (${n} of ${rowDenom[rc]})`;
+      html += `<td class="cell" style="background:${bg};color:${txt};" title="${esc(tooltip)}">${pct}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+
+  // Note explaining structural row
+  html += '<div class="coocur-note">Note: Structural burden (PTM, SMC, गैर-शैक्षणिक कार्य) has no Q3 counterpart — these are the "silent" items not on the fix menu. Row is included to show what teachers who feel that burden ask to fix instead.</div>';
+
+  return html;
+}
+
+
+// --- Q2 & Q3 shared logic ---
+function renderQ2() { renderMultiQ('q2', 14); }
+function renderQ3() { renderMultiQ('q3', 11); }
+
+function renderMultiQ(qKey, numOpts) {
+  const qUpper = qKey.toUpperCase();
+  const keys = Array.from({ length: numOpts }, (_, i) => 'Op' + (i + 1));
+  const counts = {};
+  keys.forEach(k => counts[k] = 0);
+  filtered.forEach(r => (r[qKey + 'Selected'] || []).forEach(k => counts[k]++));
+
+  // Frequency chart (sorted desc)
+  const sorted = keys.slice().sort((a, b) => counts[b] - counts[a]);
+  makeBar('chart' + qUpper + 'Freq', {
+    labels: sorted.map(k => LABELS[qUpper][k]),
+    datasets: [{ data: sorted.map(k => counts[k]), backgroundColor: PALETTE[0], borderRadius: 4 }]
+  }, { indexAxis: 'y', plugins: { legend: { display: false } } });
+
+  // By teacher type (stacked horizontal)
+  const types = ['Asst','SM','HM_InCharge'];
+  const typeColors = [PALETTE[0], PALETTE[5], PALETTE[10]];
+  const typeData = keys.map(k => types.map(t => filtered.filter(r => r.type === t && r[qKey + 'Selected'].includes(k)).length));
+  makeBar('chart' + qUpper + 'Type', {
+    labels: keys.map(k => LABELS[qUpper][k]),
+    datasets: types.map((t, i) => ({
+      label: ttLabel(t, 'short'),
+      data: typeData.map(row => row[i]),
+      backgroundColor: typeColors[i]
+    }))
+  }, { indexAxis: 'y', scales: { x: { stacked: true }, y: { stacked: true } }, plugins: { legend: { position: 'bottom' } } });
+
+  // Heatmap by district
+  const districts = [...new Set(filtered.map(r => r.district))].sort();
+  const heat = districts.map(d => {
+    const sub = filtered.filter(r => r.district === d);
+    return keys.map(k => sub.filter(r => r[qKey + 'Selected'].includes(k)).length);
+  });
+  const maxVal = Math.max(1, ...heat.flat());
+  const heatContainer = document.getElementById(qKey + 'HeatDistrict');
+  if (!districts.length) {
+    heatContainer.innerHTML = '<div class="text-slate-400 text-sm text-center py-8">No data</div>';
+    return;
+  }
+  let html = '<table class="data" style="font-size:11px;"><thead><tr><th style="min-width:110px;">Option</th>';
+  districts.forEach(d => html += `<th class="text-center" style="min-width:70px;">${esc(d)}</th>`);
+  html += '</tr></thead><tbody>';
+  keys.forEach((k, ki) => {
+    html += `<tr><td class="hindi" style="font-size:11px;">${LABELS[qUpper][k]}</td>`;
+    districts.forEach((d, di) => {
+      const v = heat[di][ki];
+      const intensity = v / maxVal;
+      const bg = intensity === 0 ? '#f8fafc' : `rgba(30, 64, 175, ${0.1 + intensity * 0.8})`;
+      const color = intensity > 0.5 ? 'white' : '#0f172a';
+      html += `<td class="text-center"><div class="heatcell" style="background:${bg};color:${color};">${v || ''}</div></td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  heatContainer.innerHTML = html;
+}
+
+// --- Verbatim tables ---
+// ==========================================================
+// SECTION 6 · Qualitative observations (two-tile view)
+// ==========================================================
+
+const qualState = {
+  q2: { view: 'all', sub: null, keyword: null },
+  q3: { view: 'all', sub: null, keyword: null }
+};
+
+// Curated keyword filters per question (match=RegExp). Labels appear as chips.
+// "Others" is auto-added and catches verbatims that match none of the defined keywords.
+const QUAL_KEYWORDS = {
+  q2: [
+    { label: 'School Chalo',  match: /school\s*chalo|स्कूल\s*चलो/i },
+    { label: 'शिक्षण',         match: /शिक्षण/ },
+    { label: 'Teaching',      match: /teach(ing|er)?/i },
+    { label: 'BLO',           match: /\bBLO\b/i },
+    { label: 'Sanchari Rog',  match: /sanchari\s*rog|संचारी\s*रोग/i },
+    { label: 'Abhiyan',       match: /abhiyan|अभियान/i },
+    { label: 'MDM',           match: /\bMDM\b|mid[\s-]?day|मिड[\s-]?डे/i },
+    { label: 'SIR',           match: /\bSIR\b/ },
+    { label: 'Rally',         match: /rally|rallies|रैली/i },
+    { label: 'Activities',    match: /activit(y|ies)|गतिविधि/i }
+  ],
+  q3: [
+    { label: 'Data',      match: /\bdata\b|डेटा|डाटा/i },
+    { label: 'DBT',       match: /\bDBT\b/ },
+    { label: 'Teaching',  match: /teach(ing|er)?/i },
+    { label: 'Staff',     match: /staff|स्टाफ/i },
+    { label: 'Entry',     match: /\bentr(y|ies)\b|एंट्री/i },
+    { label: 'Tasks',     match: /\btask(s)?\b|कार्य/i },
+    { label: 'शिक्षण',     match: /शिक्षण/ },
+    { label: 'MDM',       match: /\bMDM\b|mid[\s-]?day|मिड[\s-]?डे/i }
+  ]
+};
+
+// Get the base rows for a Q (filtered + has verbatim + sub-filter applied, but NOT keyword/search filters)
+function getQualBaseRows(qKey) {
+  const state = qualState[qKey];
+  let rows = filtered.filter(r => (r[qKey + 'Qual'] || '').trim());
+
+  if (state.view === 'activity' && state.sub) {
+    rows = rows.filter(r => (r[qKey + 'Selected'] || []).includes(state.sub));
+  } else if (state.view === 'category' && state.sub) {
+    if (qKey === 'q2') {
+      rows = rows.filter(r => (r.q2Selected || []).some(op => CAT_OF[op] === state.sub));
+    } else {
+      rows = rows.filter(r => (r.q3Selected || []).some(q3k => {
+        const q2k = Object.keys(Q2_TO_Q3).find(k => Q2_TO_Q3[k] === q3k);
+        return q2k && CAT_OF[q2k] === state.sub;
+      }));
+    }
+  } else if (state.view === 'district' && state.sub) {
+    rows = rows.filter(r => r.district === state.sub);
+  } else if (state.view === 'type' && state.sub) {
+    rows = rows.filter(r => r.type === state.sub);
+  } else if (state.view === 'hours' && state.sub) {
+    rows = rows.filter(r => r.q1Key === state.sub);
+  } else if (state.view === 'ptr' && state.sub) {
+    rows = rows.filter(r => r.ptrBucket === state.sub);
+  }
+  return rows;
+}
+
+function setQualView(qKey, view, btn) {
+  qualState[qKey].view = view;
+  qualState[qKey].sub = null;
+  qualState[qKey].keyword = null;
+
+  // Update active tab state within this tile only
+  document.querySelectorAll('#' + qKey + 'QualTabs .cut-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  populateOrSyncQualSub(qKey);
+  renderQual(qKey);
+}
+
+function onQualSubChange(qKey) {
+  qualState[qKey].sub = document.getElementById(qKey + 'QualSub').value;
+  qualState[qKey].keyword = null; // reset keyword when slice changes
+  renderQual(qKey);
+}
+
+function toggleQualKeyword(qKey, word) {
+  qualState[qKey].keyword = (qualState[qKey].keyword === word) ? null : word;
+  renderQual(qKey);
+}
+
+function highlightText(text, keywordLabel, search, qKey) {
+  let result = esc(text);
+  // Search term (literal substring, any length >= 2)
+  if (search && search.length >= 2) {
+    const re = new RegExp('(' + search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+    result = result.replace(re, '<mark>$1</mark>');
+  }
+  // Keyword: use its defined regex (supports multi-word + Hindi/English alternates).
+  // Skip for 'Others' since no single pattern to highlight.
+  if (keywordLabel && keywordLabel !== 'Others' && qKey) {
+    const defs = QUAL_KEYWORDS[qKey] || [];
+    const kw = defs.find(d => d.label === keywordLabel);
+    if (kw) {
+      const flags = kw.match.flags.includes('g') ? kw.match.flags : kw.match.flags + 'g';
+      const re = new RegExp(kw.match.source, flags);
+      result = result.replace(re, m => `<mark>${m}</mark>`);
+    }
+  }
+  return result;
+}
+
+function q3CatOf(q3k) {
+  // Given a Q3 Op key, find its category via the Q2 counterpart
+  const q2k = Object.keys(Q2_TO_Q3).find(k => Q2_TO_Q3[k] === q3k);
+  return q2k ? (CAT_OF[q2k] || 'other') : 'other';
+}
+
+// Populates the sub-dropdown based on current view. Preserves the user's
+// selection if still valid after a top-filter change; otherwise falls back
+// to the first valid option. Also shows/hides the dropdown wrapper.
+function populateOrSyncQualSub(qKey) {
+  const state = qualState[qKey];
+  const wrap = document.getElementById(qKey + 'QualSubWrap');
+  const sel = document.getElementById(qKey + 'QualSub');
+  if (!sel || !wrap) return;
+
+  // 'all' → no slice; hide sub-dropdown entirely
+  if (state.view === 'all') {
+    wrap.style.display = 'none';
+    state.sub = null;
+    return;
+  }
+
+  let opts = [];
+  if (state.view === 'activity') {
+    const qUpper = qKey.toUpperCase();
+    const keys = qKey === 'q2'
+      ? Array.from({ length: 14 }, (_, i) => 'Op' + (i + 1))
+      : Object.values(Q2_TO_Q3);
+    opts = keys.map(k => ({ value: k, label: LABELS[qUpper][k] || k }));
+  } else if (state.view === 'category') {
+    opts = Object.keys(CAT_META).map(c => ({ value: c, label: CAT_META[c].label }));
+  } else if (state.view === 'district') {
+    const ds = [...new Set(filtered.map(r => r.district))].filter(Boolean).sort();
+    opts = ds.map(d => ({ value: d, label: d }));
+  } else if (state.view === 'type') {
+    const order = ['Asst', 'SM', 'HM_InCharge'];
+    const present = [...new Set(filtered.map(r => r.type))].filter(Boolean);
+    opts = order.filter(t => present.includes(t)).map(t => ({ value: t, label: ttLabel(t) }));
+  } else if (state.view === 'hours') {
+    const order = ['Op1', 'Op2', 'Op3', 'Op4', 'Op5'];
+    const present = [...new Set(filtered.map(r => r.q1Key))].filter(Boolean);
+    opts = order.filter(h => present.includes(h)).map(h => ({ value: h, label: LABELS.Q1[h] || h }));
+  } else if (state.view === 'ptr') {
+    const present = new Set(filtered.map(r => r.ptrBucket).filter(Boolean));
+    opts = PTR_BUCKETS.filter(b => present.has(b.key)).map(b => ({ value: b.key, label: 'PTR ' + b.label }));
+  }
+
+  if (opts.length === 0) {
+    sel.innerHTML = '';
+    state.sub = null;
+    wrap.style.display = 'none';
+    return;
+  }
+
+  sel.innerHTML = opts.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('');
+  // Preserve if still valid, else pick first
+  if (state.sub && opts.some(o => o.value === state.sub)) {
+    sel.value = state.sub;
+  } else {
+    state.sub = opts[0].value;
+    sel.value = state.sub;
+  }
+  wrap.style.display = '';
+}
+
+function renderQual(qKey) {
+  const searchEl = document.getElementById(qKey + 'QualSearch');
+  if (!searchEl) return;  // DOM not ready yet
+
+  populateOrSyncQualSub(qKey);
+  const state = qualState[qKey];
+  const search = (searchEl.value || '').trim().toLowerCase();
+
+  const base = getQualBaseRows(qKey);
+
+  // Keyword chips reflect the base set (unaffected by keyword/search filters)
+  renderQualKeywordChips(qKey, base);
+
+  // Apply keyword filter
+  let rows = base;
+  if (state.keyword) {
+    const defs = QUAL_KEYWORDS[qKey] || [];
+    if (state.keyword === 'Others') {
+      // Rows that match none of the defined keywords
+      rows = rows.filter(r => {
+        const text = r[qKey + 'Qual'] || '';
+        return !defs.some(d => d.match.test(text));
+      });
+    } else {
+      const kw = defs.find(d => d.label === state.keyword);
+      if (kw) {
+        rows = rows.filter(r => kw.match.test(r[qKey + 'Qual'] || ''));
+      }
+    }
+  }
+
+  // Apply search
+  if (search) {
+    rows = rows.filter(r =>
+      (r[qKey + 'Qual'] || '').toLowerCase().includes(search) ||
+      (r.district || '').toLowerCase().includes(search) ||
+      (r.block || '').toLowerCase().includes(search) ||
+      (r.school || '').toLowerCase().includes(search)
+    );
+  }
+
+  // Update count
+  const countEl = document.getElementById(qKey + 'QualCount');
+  if (countEl) {
+    countEl.textContent = `${rows.length} verbatim${rows.length === 1 ? '' : 's'}`;
+  }
+
+  // Render cards
+  const listEl = document.getElementById(qKey + 'QualList');
+  if (rows.length === 0) {
+    listEl.innerHTML = '<div class="qual-empty">No verbatims match the current filters.</div>';
+    return;
+  }
+
+  listEl.innerHTML = rows.map(r => {
+    const verbatim = r[qKey + 'Qual'] || '';
+    const highlighted = highlightText(verbatim, state.keyword, search, qKey);
+    const selected = r[qKey + 'Selected'] || [];
+    const tags = selected.map(k => {
+      let cat, label;
+      if (qKey === 'q2') {
+        cat = CAT_OF[k] || 'other';
+        label = Q2_SHORT[k] || LABELS.Q2[k] || k;
+      } else {
+        cat = q3CatOf(k);
+        label = LABELS.Q3[k] || k;
+      }
+      return `<span class="qual-activity-chip cat-fill-${cat}">${esc(label)}</span>`;
+    }).join('');
+    return `
+      <div class="qual-card">
+        <div class="qual-card-meta">
+          <div class="qual-card-tags">${tags || '<span class="qual-card-location" style="font-style:italic;">No selection</span>'}</div>
+          <div class="qual-card-location">${esc(r.district)} · ${esc(r.block)} · ${esc(ttLabel(r.type, 'short'))}</div>
+        </div>
+        <div class="qual-card-text">${highlighted}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderQualKeywordChips(qKey, baseRows) {
+  const el = document.getElementById(qKey + 'QualKeywords');
+  if (!el) return;
+  const activeKw = qualState[qKey].keyword;
+  const defs = QUAL_KEYWORDS[qKey] || [];
+
+  if (baseRows.length === 0 || defs.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+
+  // Count verbatims matching each keyword + count "Others" (no-match rows)
+  const counts = {};
+  defs.forEach(d => counts[d.label] = 0);
+  let othersCount = 0;
+
+  baseRows.forEach(r => {
+    const text = r[qKey + 'Qual'] || '';
+    let matched = false;
+    defs.forEach(d => {
+      if (d.match.test(text)) {
+        counts[d.label]++;
+        matched = true;
+      }
+    });
+    if (!matched) othersCount++;
+  });
+
+  let html = '<span class="qual-kw-label">Keywords</span>';
+  defs.forEach(d => {
+    if (counts[d.label] === 0) return;  // hide empty keyword chips for a cleaner row
+    const active = activeKw === d.label;
+    html += `<span class="qual-kw-chip ${active ? 'active' : ''}" onclick="toggleQualKeyword('${qKey}','${d.label.replace(/'/g,"\\'")}')">${esc(d.label)}<span class="qual-kw-count">${counts[d.label]}</span></span>`;
+  });
+  // Always show Others (even if 0) — it's a useful signal
+  const othersActive = activeKw === 'Others';
+  const othersZero = othersCount === 0;
+  html += `<span class="qual-kw-chip qual-kw-others ${othersActive ? 'active' : ''} ${othersZero ? 'qual-kw-zero' : ''}" ${othersZero ? '' : `onclick="toggleQualKeyword('${qKey}','Others')"`}>Others<span class="qual-kw-count">${othersCount}</span></span>`;
+  el.innerHTML = html;
+}
+
+// --- Raw table ---
+function renderRawTable() {
+  const search = (document.getElementById('rawSearch').value || '').toLowerCase();
+  const rows = filtered.filter(r => {
+    if (!search) return true;
+    return [r.school, r.block, r.district, r.observer].some(v => (v || '').toLowerCase().includes(search));
+  });
+  document.getElementById('rawBody').innerHTML = rows.map(r => {
+    const q2sel = r.q2Selected.map(k => k.replace('Op','')).join(', ') || '—';
+    const q3sel = r.q3Selected.map(k => k.replace('Op','')).join(', ') || '—';
+    const typePill = ttPill(r.type);
+    return `<tr>
+      <td>${esc(r.district)}</td>
+      <td>${esc(r.block)}</td>
+      <td style="max-width:220px;">${esc(r.school)}</td>
+      <td>${esc(r.teacher)}</td>
+      <td>${typePill}</td>
+      <td class="text-center">${r.g1 ? '✓' : ''}</td>
+      <td class="text-center">${r.g2 ? '✓' : ''}</td>
+      <td class="text-center">${r.g3 ? '✓' : ''}</td>
+      <td class="text-right">${r.enrol}</td>
+      <td class="text-right">${r.teachers}</td>
+      <td class="hindi" style="font-size:11px;">${esc(r.q1Label)}</td>
+      <td class="text-xs text-slate-600">Op: ${q2sel}</td>
+      <td class="text-xs text-slate-600">Op: ${q3sel}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="13" class="text-center text-slate-400 py-8">No rows</td></tr>';
+}
+
+// ==========================================================
+// TABS
+// ==========================================================
+function switchTab(q, tab) {
+  ['freq','district','type','qual'].forEach(t => {
+    document.getElementById(`${q}-${t}-panel`).classList.toggle('hidden', t !== tab);
+    const btn = document.querySelector(`[data-tab="${q}-${t}"]`);
+    if (btn) btn.classList.toggle('active', t === tab);
+  });
+}
+
+// ==========================================================
+// CSV EXPORT
+// ==========================================================
+function exportCSV() {
+  if (!filtered.length) return;
+  const headers = ['District','Block','UDISE','School','Teacher','Type','Grade 1','Grade 2','Grade 3','Enrolment','Teachers','Q1','Q2 Selected','Q2 Verbatim','Q3 Selected','Q3 Verbatim'];
+  const rows = filtered.map(r => [
+    r.district, r.block, r.udise, r.school, r.teacher, ttLabel(r.type),
+    r.g1, r.g2, r.g3, r.enrol, r.teachers,
+    r.q1Label,
+    r.q2Selected.map(k => LABELS.Q2[k]).join(' | '), r.q2Qual,
+    r.q3Selected.map(k => LABELS.Q3[k]).join(' | '), r.q3Qual
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(cell => `"${String(cell || '').replace(/"/g, '""')}"`).join(',')).join('\n');
+  const bom = '\uFEFF'; // UTF-8 BOM so Excel renders Hindi correctly
+  const blob = new Blob([bom + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `rwa_dashboard_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ==========================================================
+// CHART HELPERS
+// ==========================================================
+function makeBar(id, data, options = {}) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data,
+    options: Object.assign({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: true } },
+      scales: { x: { grid: { display: false }, ticks: { font: { family: 'Noto Sans Devanagari, Inter' } } }, y: { grid: { color: '#f1f5f9' }, ticks: { font: { family: 'Noto Sans Devanagari, Inter', size: 11 } } } }
+    }, options)
+  });
+}
+
+function makeDoughnut(id, data) {
+  if (charts[id]) charts[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data,
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '60%',
+      plugins: { legend: { position: 'bottom', labels: { font: { size: 10, family: 'Noto Sans Devanagari' }, boxWidth: 10, padding: 8 } } }
+    }
+  });
+}
+
+// ==========================================================
+// UTILS
+// ==========================================================
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+function formatDate(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  } catch (e) { return iso; }
+}
+function formatDateShort(iso) {
+  if (!iso) return '—';
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-IN', { month: 'long', day: 'numeric', year: 'numeric' });
+  } catch (e) { return iso; }
+}
+
+// ==========================================================
+// BOOT
+// ==========================================================
+loadData();
+</script>
+</body>
+</html>
